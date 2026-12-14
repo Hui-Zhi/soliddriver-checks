@@ -106,6 +106,21 @@ def test_kmp_modalias_wildcards():
     )
 
 
+@pytest.mark.parametrize("reverse", [False, True])
+def test_kmp_modalias_overlapping_patterns(reverse):
+    # tg3: a generic and a subsystem-specific alias for the same device. The
+    # module's specific alias matches both package aliases; neither may be
+    # reported as unmatched, whatever order rpm prints them in.
+    generic = "pci:v000014E4d00001693sv*sd*bc*sc*i*"
+    specific = "pci:v000014E4d00001693sv000017AAsd00003056bc*sc*i*"
+    km_info = {"/tg3.ko": {"alias": [generic, specific]}}
+    package = [generic, specific]
+    if reverse:
+        package.reverse()
+    evaluation, msg = KMPAnalysis()._kms_modalias_analysis(package, km_info)
+    assert evaluation["level"] == P, msg
+
+
 def test_empty_kmp_result_has_columns():
     df = analysis_kmps_to_dataframe([])
     assert len(df.index) == 0
