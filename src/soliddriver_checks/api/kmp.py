@@ -499,6 +499,9 @@ class KMPReader:
                 or "/usr/lib/module-init-tools/kernel-scriptlets/" in line
             ):
                 return True
+            # Newer KMP scripts call kernel-scriptlets
+            if "module-init-tools/kernel-scriptlets/kmp-post" in line:
+                return True
 
         return False
 
