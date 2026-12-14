@@ -275,21 +275,24 @@ class KMPAnalysis:
             kms_alias += km_info.get(km_path)["alias"]
         kms_alias = set(kms_alias)
         unmatched_ker_alias = []
-        unmatched_kmp_alias = kmp_modalias.copy()
+        matched_kmp_alias = set()
 
+        # A module alias can match several package aliases, e.g. both
+        # "...d00001693sv*sd*..." and "...d00001693sv000017AAsd00003056...".
+        # Mark all of them as used, not only the first one in rpm's output.
         for ker_a in kms_alias:
             ker_a = ker_a.strip()
-            found = False
-            for kmp_a in kmp_modalias:
-                if fnmatch.fnmatch(ker_a.strip(), kmp_a.strip()):
-                    found = True
-                    for uk in unmatched_kmp_alias:
-                        if uk.strip() == kmp_a.strip():
-                            unmatched_kmp_alias.remove(uk)
-                            break
-                    break
-            if not found:
+            hits = [
+                kmp_a
+                for kmp_a in kmp_modalias
+                if fnmatch.fnmatch(ker_a, kmp_a.strip())
+            ]
+            if hits:
+                matched_kmp_alias.update(hits)
+            else:
                 unmatched_ker_alias.append(ker_a)
+
+        unmatched_kmp_alias = [a for a in kmp_modalias if a not in matched_kmp_alias]
 
         if len(unmatched_ker_alias) == 0 and len(unmatched_kmp_alias) == 0:
             return KMPEvaluation.PASS.to_json(), "All passed"
